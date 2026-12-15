@@ -6,7 +6,7 @@ local function enable_format_on_save(client, bufnr)
     buffer = bufnr,
     callback = function()
       if client.name == "eslint" then
-        vim.cmd("EslintFixAll")
+        vim.cmd("LspEslintFixAll")
       else
         vim.lsp.buf.format({ bufnr = bufnr, async = false })
       end
@@ -46,8 +46,13 @@ require("mason-lspconfig").setup({
   automatic_enable = false,
 })
 
+local eslint_on_attach = vim.lsp.config.eslint.on_attach
+
 configure_server("eslint", {
   on_attach = function(client, bufnr)
+    if eslint_on_attach then
+      eslint_on_attach(client, bufnr)
+    end
     on_attach(client, bufnr)
     enable_format_on_save(client, bufnr)
   end,
