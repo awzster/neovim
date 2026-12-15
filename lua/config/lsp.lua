@@ -1,8 +1,4 @@
-local lspconfig = require('lspconfig')
 local cmp_caps = require('blink.cmp').get_lsp_capabilities()
-
--- Отключаем ворнинги о депрекации для Neovim 0.11
-vim.g.lspconfig_suppress_deprecation = true
 
 -- Функция для включения форматирования при сохранении
 local function enable_format_on_save(client, bufnr)
@@ -36,64 +32,53 @@ local function on_attach(client, bufnr)
   map("n", "<leader>ca", vim.lsp.buf.code_action, "LSP: Code action")
 end
 
+local function configure_server(name, overrides)
+  vim.lsp.config(name, vim.tbl_deep_extend("force", {
+    capabilities = cmp_caps,
+    on_attach = on_attach,
+  }, overrides or {}))
+end
+
 -- Настройка Mason
 require("mason").setup({})
 require("mason-lspconfig").setup({
   ensure_installed = { "eslint", "html", "cssls", "ts_ls" },
-  automatic_enable = {
-    exclude = { "jdtls" },
-  },
-  handlers = {
-    -- Дефолтный обработчик
-    function(server_name)
-      lspconfig[server_name].setup({
-        capabilities = cmp_caps,
-        on_attach = on_attach,
-      })
-    end,
+  automatic_enable = false,
+})
 
-    -- Настройка ESLint (JS): Исправляет и форматирует при сохранении
-    ["eslint"] = function()
-      lspconfig.eslint.setup({
-        capabilities = cmp_caps,
-        on_attach = function(client, bufnr)
-          on_attach(client, bufnr)
-          enable_format_on_save(client, bufnr)
-        end,
-      })
-    end,
+configure_server("eslint", {
+  on_attach = function(client, bufnr)
+    on_attach(client, bufnr)
+    enable_format_on_save(client, bufnr)
+  end,
+})
 
-    -- Настройка CSS: Форматирует при сохранении
-    ["cssls"] = function()
-      lspconfig.cssls.setup({
-        capabilities = cmp_caps,
-        on_attach = function(client, bufnr)
-          on_attach(client, bufnr)
-          enable_format_on_save(client, bufnr)
-        end,
-        settings = {
-          css = { validate = true },
-          less = { validate = true },
-          scss = { validate = true },
-        },
-      })
-    end,
-
-    -- Настройка HTML: БЕЗ форматирования при сохранении
-    ["html"] = function()
-      lspconfig.html.setup({
-        capabilities = cmp_caps,
-        on_attach = on_attach, -- Только биндинги клавиш, без enable_format_on_save
-        settings = {
-          html = { 
-            format = { enable = false }, -- На всякий случай отключаем и в настройках сервера
-            validate = { scripts = true, styles = true } 
-          }
-        }
-      })
-    end,
-
-    -- Полностью глушим stylelint_lsp
-    ["stylelint_lsp"] = function() end,
+configure_server("cssls", {
+  on_attach = function(client, bufnr)
+    on_attach(client, bufnr)
+    enable_format_on_save(client, bufnr)
+  end,
+  settings = {
+    css = { validate = true },
+    less = { validate = true },
+    scss = { validate = true },
   },
 })
+
+configure_server("html", {
+  settings = {
+    html = {
+      format = { enable = false },
+      validate = { scripts = true, styles = true },
+    },
+  },
+})
+
+configure_server("ts_ls", {
+  on_attach = function(client, bufnr)
+    on_attach(client, bufnr)
+    client.server_capabilities.documentFormattingProvider = false
+  end,
+})
+
+vim.lsp.enable({ "eslint", "html", "cssls", "ts_ls" })

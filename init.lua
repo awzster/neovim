@@ -172,7 +172,7 @@ map("n", "<leader><leader>", ":noh<CR>", { silent = true })
 
 -- Сплит строки (важно!)
 map("n", "S", "i<cr><esc>^mwgk:silent! s/\\v +$//<cr>:noh<cr>`w", { silent = true })
-map("n", "Q", "a<cr><esc>^mwgk:silent! s/\\v +$//<cr>:noh<cr>`w", { silent = true })
+--map("n", "Q", "a<cr><esc>^mwgk:silent! s/\\v +$//<cr>:noh<cr>`w", { silent = true })
 
 -- Чёрная дыра
 map("n", "s", '"_d')
